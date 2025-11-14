@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Code Complexity Analyzer</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    --card-bg: rgba(255, 255, 255, 0.1);
+    --text-color: #fff;
+  }
+  body.light {
+    --bg-gradient: linear-gradient(135deg, #e0eafc, #cfdef3);
+    --card-bg: rgba(0, 0, 0, 0.1);
+    --text-color: #000;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Poppins', sans-serif;
+    background: var(--bg-gradient);
+    color: var(--text-color);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    transition: 0.4s;
+  }
+  .container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  textarea {
+    width: 90%;
+    max-width: 800px;
+    height: 220px;
+    border: none;
+    outline: none;
+    border-radius: 15px;
+    padding: 15px;
+    font-size: 15px;
+    font-family: monospace;
+    color: var(--text-color);
+    background: var(--card-bg);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
+    resize: none;
+  }
+  .buttons {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: var(--text-color);
+    padding: 12px 20px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.3s;
+    backdrop-filter: blur(10px);
+  }
+  button:hover {
+    background: rgba(255,255,255,0.3);
+    transform: translateY(-2px);
+  }
+  .result {
+    margin-top: 25px;
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 800px;
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.8;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
+  }
+  footer {
+    background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet);
+    background-size: 600% 600%;
+    animation: slideColors 10s linear infinite;
+    text-align: center;
+    padding: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+  }
+  @keyframes slideColors {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes slideText {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+  .footer-text {
+    display: inline-block;
+    white-space: nowrap;
+    animation: slideText 10s linear infinite;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 50px;
+    height: 26px;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: rgba(255,255,255,0.3);
+    border-radius: 34px;
+    transition: .4s;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background: #2196F3;
+  }
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
+  #copyBtn {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <textarea id="codeInput" placeholder="Paste or write your code here..."></textarea>
+
+  <div class="buttons">
+    <button onclick="analyzeCode()"><i class="fa-solid fa-magnifying-glass-chart"></i> Analyze</button>
+    <button onclick="insertSample()"><i class="fa-solid fa-code"></i> Sample</button>
+    <button onclick="clearCode()"><i class="fa-solid fa-eraser"></i> Clear</button>
+    <button id="copyBtn" onclick="copyResult()"><i class="fa-solid fa-copy"></i> Copy</button>
+    <label class="toggle-switch">
+      <input type="checkbox" id="modeToggle" onchange="toggleMode()">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="result" id="result">
+    <i class="fa-solid fa-chart-simple"></i> Your analysis result will appear here.
+  </div>
+</div>
+
+<footer>
+  <div class="footer-text">
+    🌈 If there is any fault in any tool please let us know 🌈
+  </div>
+</footer>
+
+<script>
+function analyzeCode() {
+  const code = document.getElementById('codeInput').value.trim();
+  const resultBox = document.getElementById('result');
+  const copyBtn = document.getElementById('copyBtn');
+  if (!code) {
+    resultBox.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> Please enter some code first.";
+    copyBtn.style.display = "none";
+    return;
+  }
+
+  const lines = code.split('\n').length;
+  const functions = (code.match(/function|=>/g) || []).length;
+  const loops = (code.match(/for|while/g) || []).length;
+  const conditionals = (code.match(/if|else if|switch|case/g) || []).length;
+  const comments = (code.match(/\/\//g) || []).length;
+  const complexity = functions + loops + conditionals;
+
+  resultBox.innerHTML = `
+    <i class="fa-solid fa-code-branch"></i> <b>Code Analysis:</b><br><br>
+    📜 Total Lines: <b>${lines}</b><br>
+    ⚙ Functions: <b>${functions}</b><br>
+    🔁 Loops: <b>${loops}</b><br>
+    🔀 Conditionals: <b>${conditionals}</b><br>
+    💬 Comments: <b>${comments}</b><br><br>
+    💡 <b>Estimated Complexity Score:</b> ${complexity} / 10<br>
+    ${complexity < 3 ? "🟢 Simple Code" : complexity < 6 ? "🟡 Moderate Complexity" : "🔴 Highly Complex"}
+  `;
+  copyBtn.style.display = "flex";
+}
+
+function insertSample() {
+  const sample = `// Example JavaScript Code
+function greet(name) {
+  if(name) {
+    for(let i=0; i<3; i++) {
+      console.log("Hello " + name + "!");
+    }
+  } else {
+    console.log("Hello World!");
+  }
+}
+greet("Coder");`;
+  document.getElementById('codeInput').value = sample;
+}
+
+function clearCode() {
+  document.getElementById('codeInput').value = "";
+  document.getElementById('result').innerHTML = "<i class='fa-solid fa-chart-simple'></i> Your analysis result will appear here.";
+  document.getElementById('copyBtn').style.display = "none";
+}
+
+function copyResult() {
+  const resultText = document.getElementById('result').innerText;
+  navigator.clipboard.writeText(resultText);
+  const btn = document.getElementById('copyBtn');
+  btn.innerHTML = "<i class='fa-solid fa-check'></i> Copied!";
+  setTimeout(() => btn.innerHTML = "<i class='fa-solid fa-copy'></i> Copy", 2000);
+}
+
+function toggleMode() {
+  document.body.classList.toggle('light');
+}
+</script>
+</body>
+</html>
